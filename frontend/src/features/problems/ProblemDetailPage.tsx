@@ -129,19 +129,8 @@ export function ProblemDetailPage() {
     },
   });
 
-  const reviewInsight = useMutation({
-    mutationFn: ({ insightId, reviewState }: { insightId: number; reviewState: string }) =>
-      api.reviewInsight(insightId, { reviewState }),
-    onSuccess: invalidateAll,
-  });
-
-  const analyzeProblem = useMutation({
-    mutationFn: () =>
-      api.triggerAIAnalysis({
-        provider: 'gemini-cli',
-        scope: 'SINGLE_PROBLEM',
-        problemId,
-      }),
+  const scheduleRevisit = useMutation({
+    mutationFn: (days: number) => api.scheduleReview({ problemId, days }),
     onSuccess: invalidateAll,
   });
 
@@ -231,11 +220,11 @@ export function ProblemDetailPage() {
             <Button
               size="sm"
               variant="secondary"
-              disabled={analyzeProblem.isPending}
-              onClick={() => analyzeProblem.mutate()}
+              disabled={scheduleRevisit.isPending}
+              onClick={() => scheduleRevisit.mutate(7)}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              {analyzeProblem.isPending ? 'Analyzing...' : 'AI Analyze'}
+              <RotateCcw className="h-3.5 w-3.5 text-[#7A9AF2]" />
+              {scheduleRevisit.isPending ? 'Scheduling...' : 'Revisit +7d'}
             </Button>
           </div>
         </div>
@@ -259,11 +248,6 @@ export function ProblemDetailPage() {
             <span>Last Solved: {formatShortDate(problem.lastSolvedAt)}</span>
           </div>
         </div>
-        {analyzeProblem.error && (
-          <div className="mt-2 rounded-[4px] border border-red-500/30 bg-red-500/10 px-3 py-1.5 font-mono text-[11px] text-red-400">
-            AI Error: {(analyzeProblem.error as Error).message}
-          </div>
-        )}
       </div>
 
       {/* Main Content Grid */}
@@ -468,50 +452,8 @@ export function ProblemDetailPage() {
           </section>
         </div>
 
-        {/* Right: AI Insights + Reviews + Related Problems */}
+        {/* Right: Reviews + Related Problems */}
         <div className="lg:col-span-4 divide-y divide-[#292A30]">
-          {/* AI Extracted Signals */}
-          <section>
-            <div className="border-b border-[#292A30] bg-[#101114] px-4 py-2 font-mono text-[11px] font-medium uppercase tracking-wider">
-              AI Signals ({problem.insights.length})
-            </div>
-            <div className="divide-y divide-[#1E1F25]">
-              {problem.insights.length === 0 ? (
-                <div className="px-4 py-5 font-mono text-[11px] text-[#71717A]">
-                  No AI signals yet. Click "AI Analyze" to extract patterns & mistakes via Gemini CLI.
-                </div>
-              ) : (
-                problem.insights.map((ins) => (
-                  <div key={ins.id} className="px-4 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] text-[#7A9AF2]">{ins.category}</span>
-                      <span className="font-mono text-[10px] text-[#71717A]">{ins.reviewState}</span>
-                    </div>
-                    <div className="mt-1 text-[12px] font-medium text-[#F4F4F5]">{ins.title}</div>
-                    <p className="mt-1 text-[11px] text-[#A1A1AA]">{ins.description}</p>
-                    {ins.reviewState === 'PENDING' && (
-                      <div className="mt-2 flex items-center gap-1.5">
-                        <Button
-                          size="xs"
-                          variant="primary"
-                          onClick={() => reviewInsight.mutate({ insightId: ins.id, reviewState: 'ACCEPTED' })}
-                        >
-                          <Check className="h-3 w-3" /> Accept
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="danger"
-                          onClick={() => reviewInsight.mutate({ insightId: ins.id, reviewState: 'REJECTED' })}
-                        >
-                          <X className="h-3 w-3" /> Reject
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
 
           {/* Review History */}
           <section>

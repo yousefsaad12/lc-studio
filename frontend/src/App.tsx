@@ -25,9 +25,6 @@ const KnowledgeGraphPage = lazy(() =>
     default: m.KnowledgeGraphPage,
   }))
 );
-const AIInsightsPage = lazy(() =>
-  import('@/features/ai-insights/AIInsightsPage').then((m) => ({ default: m.AIInsightsPage }))
-);
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
@@ -50,7 +47,6 @@ export function App() {
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/revisits" element={<RevisitsPage />} />
           <Route path="/graph" element={<KnowledgeGraphPage />} />
-          <Route path="/ai" element={<AIInsightsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Routes>

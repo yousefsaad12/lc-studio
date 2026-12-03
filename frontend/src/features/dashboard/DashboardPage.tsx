@@ -97,11 +97,11 @@ export function DashboardPage() {
       desc: 'Interactive React Flow map linking problems, patterns, data structures, and recurring mistakes.',
     },
     {
-      to: '/ai',
-      icon: Sparkles,
-      title: 'AI Learning Coach',
-      metric: 'Gemini CLI',
-      desc: 'Local structured analysis of your comments with human-in-the-loop insight approval & weekly reports.',
+      to: '/revisits',
+      icon: RotateCcw,
+      title: 'Revisit To-Do List',
+      metric: `${overview.needsReview} queued`,
+      desc: 'Schedule failed or tricky problems for +7 day retries and check them off once solved solo.',
     },
   ];
 
@@ -155,8 +155,8 @@ export function DashboardPage() {
             className="mt-5 max-w-2xl font-mono text-[14px] leading-relaxed text-[#8B8D98] sm:text-[15px]"
           >
             Measure real algorithmic mastery—not just solved counts. Track reading, thinking,
-            coding, and debug times, log learning evidence, explore your knowledge graph, and run
-            local Gemini CLI reviews from one keyboard-first workspace.
+            coding, and debug times, log learning evidence, explore your knowledge graph, and
+            schedule spaced-repetition revisits from one keyboard-first workspace.
           </motion.p>
 
           {/* Interactive shadcn/ui Radix Tabs Terminal Box (db-studio style) */}
@@ -273,9 +273,9 @@ export function DashboardPage() {
               <Network className="h-4 w-4 text-[#7A9AF2]" />
               Explore Knowledge Graph
             </Button>
-            <Button size="lg" variant="secondary" onClick={() => navigate('/ai')}>
-              <Sparkles className="h-4 w-4 text-[#7A9AF2]" />
-              AI Coach
+            <Button size="lg" variant="secondary" onClick={() => navigate('/revisits')}>
+              <RotateCcw className="h-4 w-4 text-[#7A9AF2]" />
+              Revisit To-Do List
             </Button>
           </motion.div>
         </div>

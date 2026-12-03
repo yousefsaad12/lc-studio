@@ -513,22 +513,6 @@ export const api = {
       body: JSON.stringify({ reviewState }),
     }),
 
-  // AI
-  getAIProviders: () => request<{ providers: any[]; health: any[] }>('/api/ai/providers'),
-  listAIRuns: () => request<any[]>('/api/ai/runs'),
-  triggerAIAnalysis: (payload: Record<string, unknown>) =>
-    request<any>('/api/ai/analyze', { method: 'POST', body: JSON.stringify(payload) }),
-  listInsights: (params?: Record<string, string>) => {
-    const qs = new URLSearchParams(params);
-    return request<InsightItem[]>(`/api/ai/insights?${qs.toString()}`);
-  },
-  reviewInsight: (id: number, payload: Record<string, unknown>) =>
-    request<InsightItem>(`/api/ai/insights/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
-    }),
-  listWeeklyReports: () => request<any[]>('/api/ai/weekly-reports'),
-
   // Imports & Exports
   listImportBatches: () => request<any[]>('/api/imports/batches'),
   previewWorkbook: (file: File, sheet?: string) => {

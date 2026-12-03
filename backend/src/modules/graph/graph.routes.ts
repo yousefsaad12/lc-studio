@@ -3,7 +3,7 @@ import {
   createGraphEdgeSchema,
   createGraphNodeSchema,
   reviewGraphEdgeSchema,
-} from '../../shared/index.js';
+} from '../../schemas/index.js';
 import { AppError } from '../../lib/errors.js';
 import {
   createGraphEdge,

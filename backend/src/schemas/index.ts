@@ -1,17 +1,17 @@
 import { z } from 'zod';
 import {
-  AI_SCOPES,
   ATTEMPT_OUTCOMES,
   COMMENT_CATEGORIES,
   DIFFICULTIES,
   GRAPH_ORIGINS,
-  INSIGHT_CATEGORIES,
   KNOWLEDGE_EDGE_TYPES,
   KNOWLEDGE_NODE_TYPES,
   PROBLEM_STATUSES,
   REVIEW_STATUSES,
   SOLVING_MODES,
-} from './constants.js';
+} from './enums.js';
+
+export * from './enums.js';
 
 export const createProblemSchema = z.object({
   title: z.string().trim().min(1).max(250),
@@ -96,8 +96,6 @@ export const completeReviewSchema = z.object({
   notes: z.string().max(4000).nullable().optional(),
 });
 
-export const updateReviewSchema = createReviewSchema.omit({ problemId: true }).partial();
-
 export const createGraphNodeSchema = z.object({
   type: z.enum(KNOWLEDGE_NODE_TYPES),
   label: z.string().trim().min(1).max(150),
@@ -119,85 +117,11 @@ export const reviewGraphEdgeSchema = z.object({
   reviewState: z.enum(['APPROVED', 'REJECTED']),
 });
 
-export const triggerAIAnalysisSchema = z.object({
-  provider: z.string().min(1).default('gemini-cli'),
-  scope: z.enum(AI_SCOPES),
-  problemId: z.number().int().positive().optional(),
-  problemIds: z.array(z.number().int().positive()).optional(),
-  topic: z.string().min(1).optional(),
-  days: z.number().int().min(1).max(365).optional(),
-});
-
-export const reviewInsightSchema = z.object({
-  reviewState: z.enum(['ACCEPTED', 'REJECTED', 'PENDING']),
-  title: z.string().trim().min(1).max(200).optional(),
-  description: z.string().trim().min(1).max(4000).optional(),
-  category: z.enum(INSIGHT_CATEGORIES).optional(),
-});
-
-// Strict schema for validating structured AI JSON responses
-export const aiStructuredOutputSchema = z.object({
-  summary: z.string().optional().default(''),
-  insights: z
-    .array(
-      z.object({
-        category: z.enum(INSIGHT_CATEGORIES).catch('CONCEPT'),
-        title: z.string().min(1).max(200),
-        description: z.string().min(1).max(4000),
-        confidence: z.number().min(0).max(1).default(0.75),
-        evidence: z
-          .array(
-            z.object({
-              problemId: z.number().int().positive().optional(),
-              commentId: z.number().int().positive().optional(),
-              quote: z.string().max(500).optional(),
-            })
-          )
-          .default([]),
-      })
-    )
-    .default([]),
-  relationships: z
-    .array(
-      z.object({
-        sourceKey: z.string().min(1),
-        sourceType: z.enum(KNOWLEDGE_NODE_TYPES).catch('PROBLEM'),
-        sourceLabel: z.string().min(1).max(150),
-        targetKey: z.string().min(1),
-        targetType: z.enum(KNOWLEDGE_NODE_TYPES).catch('CONCEPT'),
-        targetLabel: z.string().min(1).max(150),
-        relationType: z.enum(KNOWLEDGE_EDGE_TYPES).catch('SHARES_CONCEPT'),
-        confidence: z.number().min(0).max(1).default(0.75),
-        evidenceSummary: z.string().max(500).default(''),
-        evidenceCommentIds: z.array(z.number().int().positive()).default([]),
-      })
-    )
-    .default([]),
-  recommendations: z
-    .array(
-      z.object({
-        title: z.string().min(1).max(200),
-        reason: z.string().min(1).max(2000),
-        relatedProblemIds: z.array(z.number().int().positive()).default([]),
-      })
-    )
-    .default([]),
-  weeklySections: z
-    .object({
-      repeatedMistakes: z.array(z.string()).default([]),
-      difficultPatterns: z.array(z.string()).default([]),
-      improvingConcepts: z.array(z.string()).default([]),
-      weakConcepts: z.array(z.string()).default([]),
-      independenceAssessment: z.string().default(''),
-      revisitProblems: z.array(z.string()).default([]),
-      nextWeekFocus: z.array(z.string()).default([]),
-    })
-    .optional(),
-});
-
-export type AIStructuredOutput = z.infer<typeof aiStructuredOutputSchema>;
 export type CreateProblemInput = z.infer<typeof createProblemSchema>;
 export type UpdateProblemInput = z.infer<typeof updateProblemSchema>;
 export type CreateAttemptInput = z.infer<typeof createAttemptSchema>;
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
+export type UpdateCommentInput = z.infer<typeof updateCommentSchema>;
+export type ScheduleReviewInput = z.infer<typeof scheduleReviewSchema>;
+export type CompleteReviewInput = z.infer<typeof completeReviewSchema>;
 export type CreateReviewInput = z.infer<typeof createReviewSchema>;

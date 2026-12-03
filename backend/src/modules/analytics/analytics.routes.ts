@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { getAnalyticsOverview, getDashboardData, getWeeklyAnalytics } from './analytics.service.js';
+import { getAnalyticsOverview, getDashboardData } from './overview.service.js';
+import { getWeeklyAnalytics } from './weekly.service.js';
 
 export const analyticsRoutes = new Hono();
 

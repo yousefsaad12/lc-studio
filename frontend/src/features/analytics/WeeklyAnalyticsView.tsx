@@ -25,7 +25,6 @@ import {
   MessageSquareText,
   Plus,
   RotateCcw,
-  Sparkles,
   Target,
 } from 'lucide-react';
 import { api, type WeeklyAnalyticsData } from '@/lib/api';
@@ -95,20 +94,6 @@ export function WeeklyAnalyticsView({ weekStart, onSelectWeek }: WeeklyAnalytics
   const { data, isLoading, error } = useQuery<WeeklyAnalyticsData>({
     queryKey: ['analytics-weekly', weekStart ?? 'current'],
     queryFn: () => api.getWeeklyAnalytics(weekStart),
-  });
-
-  const aiWeeklyMutation = useMutation({
-    mutationFn: () =>
-      api.triggerAIAnalysis({
-        provider: 'gemini-cli',
-        scope: 'WEEKLY_REVIEW',
-        days: 7,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['weekly-reports'] });
-      queryClient.invalidateQueries({ queryKey: ['ai-insights'] });
-      queryClient.invalidateQueries({ queryKey: ['ai-runs'] });
-    },
   });
 
   const addNoteMutation = useMutation({
@@ -241,31 +226,13 @@ export function WeeklyAnalyticsView({ weekStart, onSelectWeek }: WeeklyAnalytics
           )}
         </div>
 
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={aiWeeklyMutation.isPending || summary.attemptCount === 0}
-          onClick={() => aiWeeklyMutation.mutate()}
-        >
-          <Sparkles className="h-3.5 w-3.5 text-[#7A9AF2]" />
-          {aiWeeklyMutation.isPending ? 'Generating AI Review...' : 'AI Weekly Review'}
-        </Button>
+        <Link to="/revisits">
+          <Button size="sm" variant="secondary">
+            <RotateCcw className="h-3.5 w-3.5 text-[#7A9AF2]" />
+            Revisit To-Do List
+          </Button>
+        </Link>
       </div>
-
-      {aiWeeklyMutation.isSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-[13px] text-emerald-300">
-          <span>AI weekly review saved.</span>
-          <Link to="/ai" className="inline-flex items-center gap-1 font-medium underline hover:text-emerald-200">
-            Open AI Insights <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      )}
-
-      {aiWeeklyMutation.isError && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-[13px] text-red-400">
-          {(aiWeeklyMutation.error as Error).message}
-        </div>
-      )}
 
       {/* Empty Week */}
       {summary.attemptCount === 0 ? (

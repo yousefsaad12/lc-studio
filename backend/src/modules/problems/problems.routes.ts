@@ -3,7 +3,7 @@ import {
   bulkUpdateProblemsSchema,
   createProblemSchema,
   updateProblemSchema,
-} from '../../shared/index.js';
+} from '../../schemas/index.js';
 import { AppError } from '../../lib/errors.js';
 import {
   bulkUpdateProblems,

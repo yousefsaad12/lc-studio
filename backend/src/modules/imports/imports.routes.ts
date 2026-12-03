@@ -2,10 +2,10 @@ import { Hono } from 'hono';
 import { AppError } from '../../lib/errors.js';
 import {
   commitWorkbookImport,
-  exportProblems,
   listImportBatches,
   previewWorkbook,
 } from './imports.service.js';
+import { exportProblems } from './exporter.js';
 
 export const importsRoutes = new Hono();
 

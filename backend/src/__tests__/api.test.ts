@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { commitWorkbookImport, previewWorkbook } from '../modules/imports/imports.service.js';
-import { extractAndValidateAIJson } from '../modules/ai/ai.provider.js';
+import { parseStructuredNote } from '../modules/analytics/notes-parser.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const backendDir = path.resolve(__dirname, '../..');
@@ -239,50 +239,23 @@ describe('REST API Endpoints', () => {
   });
 });
 
-describe('AI Structured Output Validation', () => {
-  it('parses and validates fenced JSON from Gemini CLI output', () => {
+describe('Structured Note Parser', () => {
+  it('extracts Idea, Key formula, Where I tripped, and Remember sections cleanly', () => {
     const sample = [
-      'Here is the analysis:',
-      '```json',
-      JSON.stringify({
-        summary: 'Strong array fundamentals; recurring rush errors.',
-        insights: [
-          {
-            category: 'MISTAKE',
-            title: 'Skipping constraint validation',
-            description: 'Multiple comments cite rushing before checking constraints.',
-            confidence: 0.91,
-            evidence: [{ problemId: 1, commentId: 2, quote: 'I just rush too much' }],
-          },
-        ],
-        relationships: [
-          {
-            sourceKey: 'problem:1',
-            sourceType: 'PROBLEM',
-            sourceLabel: 'Path Sum',
-            targetKey: 'mistake:rushing',
-            targetType: 'MISTAKE',
-            targetLabel: 'Rushing Constraints',
-            relationType: 'EXPOSES_MISTAKE',
-            confidence: 0.88,
-            evidenceSummary: 'Mentioned in comment',
-            evidenceCommentIds: [2],
-          },
-        ],
-        recommendations: [
-          { title: 'Spend 3m listing edge cases', reason: 'Reduces debug time', relatedProblemIds: [1] },
-        ],
-      }),
-      '```',
+      'Idea: Prefix sum + frequency map.',
+      'Key formula:',
+      'ans += freq[curr_sum - k]',
+      'Where I tripped:',
+      '- Used sliding window with negative numbers.',
+      '- Forgot to test empty window.',
+      'Remember:',
+      '- Seed map with {0: 1}.',
     ].join('\n');
 
-    const parsed = extractAndValidateAIJson(sample);
-    expect(parsed.insights).toHaveLength(1);
-    expect(parsed.relationships).toHaveLength(1);
-    expect(parsed.recommendations).toHaveLength(1);
-  });
-
-  it('rejects malformed non-JSON AI output cleanly', () => {
-    expect(() => extractAndValidateAIJson('Sorry, I cannot comply.')).toThrow();
+    const parsed = parseStructuredNote(sample, 'APPROACH');
+    expect(parsed.idea).toContain('Prefix sum');
+    expect(parsed.keyFormula).toContain('curr_sum - k');
+    expect(parsed.whereITripped).toHaveLength(2);
+    expect(parsed.remember).toEqual(['Seed map with {0: 1}.']);
   });
 });

@@ -1,5 +1,5 @@
 import { prisma, type Prisma } from '../../db/index.js';
-import type { CreateProblemInput, UpdateProblemInput } from '../../shared/index.js';
+import type { CreateProblemInput, UpdateProblemInput } from '../../schemas/index.js';
 import { AppError } from '../../lib/errors.js';
 import { extractSlugFromUrl, normalizeTopicName, slugify } from '../../lib/slug.js';
 

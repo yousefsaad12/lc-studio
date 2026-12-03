@@ -2,14 +2,10 @@ import * as React from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  Cpu,
   Plus,
   Search,
-  Sparkles,
   Terminal,
 } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Button, Input, Modal } from '@/components/ui/primitives';
 
@@ -20,7 +16,6 @@ const NAV_ITEMS = [
   { to: '/revisits', label: 'Revisits' },
   { to: '/analytics', label: 'Analytics' },
   { to: '/graph', label: 'Graph' },
-  { to: '/ai', label: 'AI Insights' },
   { to: '/settings', label: 'Settings' },
 ];
 
@@ -29,15 +24,6 @@ export function AppShell() {
   const [globalQuery, setGlobalQuery] = React.useState('');
   const location = useLocation();
   const navigate = useNavigate();
-
-  const { data: aiStatus } = useQuery({
-    queryKey: ['ai-providers'],
-    queryFn: api.getAIProviders,
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
-
-  const geminiHealth = aiStatus?.health?.find((h: any) => h.providerId === 'gemini-cli');
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -120,20 +106,6 @@ export function AppShell() {
                 </kbd>
               </button>
 
-              <Link
-                to="/ai"
-                title={geminiHealth?.available ? 'Gemini CLI Ready' : 'Gemini CLI Optional'}
-                className="flex h-8 items-center gap-1.5 rounded-[6px] border border-[#22242C] bg-[#0C0D10] px-2.5 font-mono text-[11px] text-[#A1A1AA] transition-colors hover:border-[#343744] hover:text-[#F4F4F5]"
-              >
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    geminiHealth?.available ? 'bg-emerald-400' : 'bg-zinc-500'
-                  )}
-                />
-                <Cpu className="h-3.5 w-3.5" />
-              </Link>
-
               <Button size="sm" variant="cta" onClick={() => navigate('/problems?new=1')}>
                 <Plus className="h-3.5 w-3.5" />
                 Add
@@ -165,10 +137,8 @@ export function AppShell() {
             <span>Local SQLite · LeetCode (1) + NeetCode 250</span>
           </div>
           <div className="flex items-center gap-4">
+            <Link to="/revisits" className="hover:text-[#F4F4F5]">Revisits</Link>
             <Link to="/settings" className="hover:text-[#F4F4F5]">Import / Export</Link>
-            <Link to="/ai" className="inline-flex items-center gap-1 hover:text-[#F4F4F5]">
-              <Sparkles className="h-3 w-3 text-[#5278E8]" /> Gemini CLI
-            </Link>
           </div>
         </div>
       </footer>
