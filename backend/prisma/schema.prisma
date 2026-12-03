@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Problem {
+  id              Int       @id @default(autoincrement())
+  slug            String    @unique
+  leetcodeNumber  Int?
+  title           String
+  originalTitle   String?
+  leetcodeUrl     String?
+  difficulty      String    @default("MEDIUM") // EASY | MEDIUM | HARD
+  status          String    @default("NOT_STARTED") // NOT_STARTED | IN_PROGRESS | SOLVED | NEEDS_REVIEW | FAILED
+  needsReview     Boolean   @default(false)
+  confidence      Int? // 1-5
+  nextReviewAt    DateTime?
+  lastAttemptedAt DateTime?
+  lastSolvedAt    DateTime?
+  needsMetadata   Boolean   @default(false)
+  sourceWorkbook  String?
+  sourceSheet     String?
+  sourceRow       Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  topics          ProblemTopic[]
+  attempts        Attempt[]
+  comments        Comment[]
+  reviews         Review[]
+  insights        LearningInsight[]
+  knowledgeNode   KnowledgeNode?
+
+  @@index([difficulty])
+  @@index([status])
+  @@index([needsReview])
+  @@index([leetcodeNumber])
+  @@index([lastSolvedAt])
+}
+
+model Topic {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  slug          String   @unique
+  category      String   @default("TOPIC") // TOPIC | PATTERN | DATA_STRUCTURE
+  createdAt     DateTime @default(now())
+
+  problems      ProblemTopic[]
+  knowledgeNode KnowledgeNode?
+}
+
+model ProblemTopic {
+  problemId Int
+  topicId   Int
+  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  topic     Topic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([problemId, topicId])
+  @@index([topicId])
+}
+
+model Attempt {
+  id                  Int       @id @default(autoincrement())
+  problemId           Int
+  attemptedAt         DateTime?
+  outcome             String    @default("ACCEPTED") // ACCEPTED | WRONG_ANSWER | COULD_NOT_SOLVE | TIME_LIMIT_EXCEEDED | PARTIAL
+  solvingMode         String    @default("INDEPENDENT") // INDEPENDENT | HINT_ASSISTED | EDITORIAL_ASSISTED | SOLUTION_REVIEW | REATTEMPT
+  solvedIndependently Boolean   @default(false)
+  usedHints           Boolean   @default(false)
+  usedEditorial       Boolean   @default(false)
+  submitCount         Int       @default(1)
+  readingTimeMin      Int?
+  thinkingTimeMin     Int?
+  codingTimeMin       Int?
+  debugTimeMin        Int?
+  totalTimeMin        Int?
+  initialApproach     String?
+  finalApproach       String?
+  timeComplexity      String?
+  spaceComplexity     String?
+  confidence          Int?
+  lessonsLearned      String?
+  importHash          String?   @unique
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  problem             Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  comments            Comment[]
+
+  @@index([problemId])
+  @@index([attemptedAt])
+  @@index([outcome])
+}
+
+model Comment {
+  id         Int       @id @default(autoincrement())
+  problemId  Int
+  attemptId  Int?
+  category   String    @default("GENERAL") // GENERAL | APPROACH | MISTAKE | INSIGHT | COMPLEXITY | REVIEW
+  content    String
+  source     String    @default("USER") // USER | IMPORT
+  importHash String?   @unique
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  problem    Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  attempt    Attempt?  @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  insights   LearningInsight[]
+
+  @@index([problemId])
+  @@index([category])
+  @@index([createdAt])
+}
+
+model Review {
+  id               Int       @id @default(autoincrement())
+  problemId        Int
+  scheduledFor     DateTime?
+  completedAt      DateTime?
+  status           String    @default("PENDING") // PENDING | COMPLETED | SKIPPED
+  outcome          String?
+  confidenceBefore Int?
+  confidenceAfter  Int?
+  notes            String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  problem          Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([problemId])
+  @@index([status])
+  @@index([scheduledFor])
+}
+
+model KnowledgeNode {
+  id           Int      @id @default(autoincrement())
+  key          String   @unique
+  type         String   // PROBLEM | ALGORITHM | PATTERN | DATA_STRUCTURE | CONCEPT | MISTAKE | MISCONCEPTION | KNOWLEDGE_GAP | LEARNING_INSIGHT
+  label        String
+  description  String?
+  problemId    Int?     @unique
+  topicId      Int?     @unique
+  origin       String   @default("DETERMINISTIC") // USER_CONFIRMED | DETERMINISTIC | AI_SUGGESTED
+  reviewState  String   @default("APPROVED") // APPROVED | PENDING | REJECTED
+  metadataJson String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  problem       Problem?        @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  topic         Topic?          @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  outgoingEdges KnowledgeEdge[] @relation("SourceNode")
+  incomingEdges KnowledgeEdge[] @relation("TargetNode")
+
+  @@index([type])
+  @@index([origin])
+  @@index([reviewState])
+}
+
+model KnowledgeEdge {
+  id                     Int      @id @default(autoincrement())
+  sourceId               Int
+  targetId               Int
+  relationType           String   // USES_PATTERN | REQUIRES_DS | EXPOSES_MISTAKE | SHARES_CONCEPT | INDICATES_GAP | DEPENDS_ON | REVIEW_IMPROVES | RECURRING_DIFFICULTY | BELONGS_TO_TOPIC
+  origin                 String   @default("DETERMINISTIC") // USER_CONFIRMED | DETERMINISTIC | AI_SUGGESTED
+  reviewState            String   @default("APPROVED") // APPROVED | PENDING | REJECTED
+  confidence             Float?
+  evidenceSummary        String?
+  evidenceCommentIdsJson String?
+  aiRunId                Int?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  source                 KnowledgeNode  @relation("SourceNode", fields: [sourceId], references: [id], onDelete: Cascade)
+  target                 KnowledgeNode  @relation("TargetNode", fields: [targetId], references: [id], onDelete: Cascade)
+  aiRun                  AIAnalysisRun? @relation(fields: [aiRunId], references: [id], onDelete: SetNull)
+
+  @@unique([sourceId, targetId, relationType])
+  @@index([origin])
+  @@index([reviewState])
+}
+
+model AIAnalysisRun {
+  id                  Int       @id @default(autoincrement())
+  provider            String    // gemini-cli | custom-cli
+  scope               String    // SINGLE_PROBLEM | SELECTED_PROBLEMS | TOPIC | RECENT_COMMENTS | FULL_HISTORY | WEEKLY_REVIEW
+  scopeParamsJson     String?
+  status              String    @default("PENDING") // PENDING | RUNNING | COMPLETED | FAILED | CANCELLED
+  promptSummary       String?
+  rawOutput           String?
+  validatedOutputJson String?
+  errorMessage        String?
+  startedAt           DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime  @default(now())
+
+  insights            LearningInsight[]
+  edges               KnowledgeEdge[]
+  weeklyReports       WeeklyReport[]
+
+  @@index([status])
+  @@index([scope])
+  @@index([createdAt])
+}
+
+model LearningInsight {
+  id              Int      @id @default(autoincrement())
+  aiRunId         Int?
+  problemId       Int?
+  commentId       Int?
+  category        String   // PATTERN | DATA_STRUCTURE | CONCEPT | MISTAKE | MISCONCEPTION | KNOWLEDGE_GAP | STRATEGY | COMPLEXITY | IMPLEMENTATION | IMPROVEMENT | RECOMMENDATION
+  title           String
+  description     String
+  confidence      Float?
+  evidenceJson    String?
+  provider        String?
+  analysisVersion String?
+  reviewState     String   @default("PENDING") // PENDING | ACCEPTED | REJECTED
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  aiRun           AIAnalysisRun? @relation(fields: [aiRunId], references: [id], onDelete: SetNull)
+  problem         Problem?       @relation(fields: [problemId], references: [id], onDelete: SetNull)
+  comment         Comment?       @relation(fields: [commentId], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@index([reviewState])
+  @@index([problemId])
+}
+
+model WeeklyReport {
+  id                  Int      @id @default(autoincrement())
+  aiRunId             Int?
+  weekStart           DateTime
+  weekEnd             DateTime
+  summary             String
+  reportJson          String
+  dataSufficiencyNote String?
+  createdAt           DateTime @default(now())
+
+  aiRun               AIAnalysisRun? @relation(fields: [aiRunId], references: [id], onDelete: SetNull)
+
+  @@index([weekStart])
+}
+
+model ImportBatch {
+  id           Int      @id @default(autoincrement())
+  filename     String
+  workbookType String   // TRACKING_LOG | ROADMAP_TEMPLATE
+  sheetName    String
+  totalRows    Int
+  createdCount Int
+  updatedCount Int
+  skippedCount Int
+  errorCount   Int
+  reportJson   String?
+  createdAt    DateTime @default(now())
+}
+
+model UserPreference {
+  key       String   @id
+  valueJson String
+  updatedAt DateTime @updatedAt
+}
