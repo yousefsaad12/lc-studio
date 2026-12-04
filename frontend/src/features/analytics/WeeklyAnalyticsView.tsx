@@ -109,7 +109,8 @@ export function WeeklyAnalyticsView({ weekStart, onSelectWeek }: WeeklyAnalytics
   });
 
   const scheduleRevisitMutation = useMutation({
-    mutationFn: (payload: { problemId: number; days: number }) => api.scheduleReview(payload),
+    mutationFn: (payload: { problemId: number; mode?: 'manual' | 'smart'; days?: number }) =>
+      api.scheduleReview(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['analytics-weekly'] });
       queryClient.invalidateQueries({ queryKey: ['reviews'] });
@@ -610,12 +611,12 @@ export function WeeklyAnalyticsView({ weekStart, onSelectWeek }: WeeklyAnalytics
                                       variant="secondary"
                                       disabled={isScheduling}
                                       onClick={() =>
-                                        scheduleRevisitMutation.mutate({ problemId: item.id, days: 7 })
+                                        scheduleRevisitMutation.mutate({ problemId: item.id, mode: 'smart' })
                                       }
-                                      title="Schedule revisit in 7 days"
+                                      title="Schedule on the best upcoming day based on difficulty, friction & daily cap"
                                     >
                                       <CalendarPlus className="h-3 w-3 text-[#7A9AF2]" />
-                                      {isScheduling ? 'Saving...' : '+7d Revisit'}
+                                      {isScheduling ? 'Saving...' : 'Smart Revisit'}
                                     </Button>
                                   )}
                                 </div>
@@ -682,12 +683,12 @@ export function WeeklyAnalyticsView({ weekStart, onSelectWeek }: WeeklyAnalytics
                                       variant="ghost"
                                       disabled={isScheduling}
                                       onClick={() =>
-                                        scheduleRevisitMutation.mutate({ problemId: rec.id, days: 7 })
+                                        scheduleRevisitMutation.mutate({ problemId: rec.id, mode: 'smart' })
                                       }
-                                      title="Queue this drill for +7 days"
+                                      title="Queue this drill on the next open smart slot"
                                     >
                                       <CalendarPlus className="h-3 w-3" />
-                                      {isScheduling ? '...' : '+7d'}
+                                      {isScheduling ? '...' : 'Smart Queue'}
                                     </Button>
                                   )}
                                 </div>

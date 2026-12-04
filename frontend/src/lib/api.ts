@@ -343,6 +343,14 @@ export interface WeeklyAnalyticsData {
   problems: WeeklyAnalyticsData['hardestProblems'];
 }
 
+export interface SmartScheduleRecommendation {
+  days: number;
+  baseDays: number;
+  date: string;
+  shiftedDays: number;
+  reason: string;
+}
+
 export interface RevisitQueueItem {
   id: number;
   slug: string;
@@ -357,6 +365,7 @@ export interface RevisitQueueItem {
   lastAttemptedAt: string | null;
   lastSolvedAt: string | null;
   daysFromToday: number | null;
+  recommended: SmartScheduleRecommendation;
   topics: TopicItem[];
   latestAttempt: AttemptItem | null;
   latestComment: CommentItem | null;
@@ -447,8 +456,25 @@ export const api = {
   listReviews: () => request<ReviewsQueueResponse>('/api/reviews'),
   createReview: (payload: Record<string, unknown>) =>
     request<ReviewItem>('/api/reviews', { method: 'POST', body: JSON.stringify(payload) }),
-  scheduleReview: (payload: { problemId: number; days?: number; scheduledFor?: string | null; notes?: string }) =>
-    request<ReviewItem>('/api/reviews/schedule', { method: 'POST', body: JSON.stringify(payload) }),
+  scheduleReview: (payload: {
+    problemId: number;
+    mode?: 'manual' | 'smart';
+    days?: number;
+    scheduledFor?: string | null;
+    notes?: string;
+  }) =>
+    request<ReviewItem & { recommendation?: SmartScheduleRecommendation | null }>(
+      '/api/reviews/schedule',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+  scheduleAllReviews: (maxPerDay = 2) =>
+    request<{
+      scheduledCount: number;
+      items: Array<{ problemId: number; date: string; days: number; reason: string }>;
+    }>('/api/reviews/schedule-all', {
+      method: 'POST',
+      body: JSON.stringify({ maxPerDay }),
+    }),
   completeReview: (payload: {
     problemId: number;
     result: 'SOLVED_SOLO' | 'SOLVED_ASSISTED' | 'STILL_STRUGGLED';

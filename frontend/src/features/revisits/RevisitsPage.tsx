@@ -11,6 +11,7 @@ import {
   History,
   ListTodo,
   RotateCcw,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { api, type RevisitQueueItem } from '@/lib/api';
@@ -72,7 +73,6 @@ export function RevisitsPage() {
   const queryClient = useQueryClient();
   const [checkingOffId, setCheckingOffId] = React.useState<number | null>(null);
   const [checkOffNote, setCheckOffNote] = React.useState('');
-  const [bulkScheduling, setBulkScheduling] = React.useState(false);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['reviews'],
@@ -88,8 +88,17 @@ export function RevisitsPage() {
   };
 
   const scheduleMutation = useMutation({
-    mutationFn: (payload: { problemId: number; days?: number; scheduledFor?: string | null }) =>
-      api.scheduleReview(payload),
+    mutationFn: (payload: {
+      problemId: number;
+      mode?: 'manual' | 'smart';
+      days?: number;
+      scheduledFor?: string | null;
+    }) => api.scheduleReview(payload),
+    onSuccess: invalidateAll,
+  });
+
+  const scheduleAllMutation = useMutation({
+    mutationFn: () => api.scheduleAllReviews(2),
     onSuccess: invalidateAll,
   });
 
@@ -112,17 +121,9 @@ export function RevisitsPage() {
     onSuccess: invalidateAll,
   });
 
-  const handleScheduleAllUnscheduled = async () => {
+  const handleScheduleAllUnscheduled = () => {
     if (!data || data.unscheduled.length === 0) return;
-    setBulkScheduling(true);
-    try {
-      await Promise.all(
-        data.unscheduled.map((p) => api.scheduleReview({ problemId: p.id, days: 7 }))
-      );
-      invalidateAll();
-    } finally {
-      setBulkScheduling(false);
-    }
+    scheduleAllMutation.mutate();
   };
 
   if (isLoading) {
@@ -199,13 +200,12 @@ export function RevisitsPage() {
               completeMutation.mutate({
                 problemId: item.id,
                 result: 'SOLVED_ASSISTED',
-                rescheduleDays: 7,
                 notes: checkOffNote.trim() || undefined,
               })
             }
           >
             <RotateCcw className="h-3.5 w-3.5 text-[#7A9AF2]" />
-            Solved w/ Help (Retry +7d)
+            Solved w/ Help (Smart Retry)
           </Button>
           <Button
             size="sm"
@@ -215,13 +215,12 @@ export function RevisitsPage() {
               completeMutation.mutate({
                 problemId: item.id,
                 result: 'STILL_STRUGGLED',
-                rescheduleDays: 7,
                 notes: checkOffNote.trim() || undefined,
               })
             }
           >
             <CalendarClock className="h-3.5 w-3.5 text-amber-400" />
-            Still Stuck (Retry +7d)
+            Still Stuck (Smart Retry)
           </Button>
         </div>
       </div>
@@ -281,8 +280,14 @@ export function RevisitsPage() {
               )}
             </div>
 
+            {mode === 'unscheduled' && item.recommended && (
+              <p className="mt-1.5 font-mono text-[11px] text-[#7A9AF2]">
+                Smart suggestion: +{item.recommended.days}d ({formatShortDateUtc(item.recommended.date)}) — {item.recommended.reason}
+              </p>
+            )}
+
             {item.latestComment && item.latestComment.content.trim().length >= 8 && (
-              <p className="mt-1.5 line-clamp-1 text-[12px] text-[#71717A]">
+              <p className="mt-1 line-clamp-1 text-[12px] text-[#71717A]">
                 Note: {item.latestComment.content.replace(/\s+/g, ' ').slice(0, 130)}
               </p>
             )}
@@ -304,34 +309,27 @@ export function RevisitsPage() {
               </Button>
             )}
 
-            <Button
-              size="xs"
-              variant="secondary"
-              disabled={isBusy}
-              onClick={() => scheduleMutation.mutate({ problemId: item.id, days: 3 })}
-              title="Schedule revisit in 3 days"
-            >
-              +3d
-            </Button>
+            {item.recommended && (
+              <Button
+                size="xs"
+                variant={mode === 'unscheduled' ? 'primary' : 'secondary'}
+                disabled={isBusy}
+                onClick={() => scheduleMutation.mutate({ problemId: item.id, mode: 'smart' })}
+                title={item.recommended.reason}
+              >
+                <Sparkles className="h-3 w-3" />
+                Smart (+{item.recommended.days}d)
+              </Button>
+            )}
 
             <Button
               size="xs"
-              variant={mode === 'unscheduled' ? 'primary' : 'secondary'}
+              variant="secondary"
               disabled={isBusy}
               onClick={() => scheduleMutation.mutate({ problemId: item.id, days: 7 })}
               title="Schedule revisit in 7 days"
             >
               +7d
-            </Button>
-
-            <Button
-              size="xs"
-              variant="secondary"
-              disabled={isBusy}
-              onClick={() => scheduleMutation.mutate({ problemId: item.id, days: 14 })}
-              title="Schedule revisit in 14 days"
-            >
-              +14d
             </Button>
 
             <DatePicker
@@ -510,12 +508,14 @@ export function RevisitsPage() {
                 {unscheduled.length > 1 && (
                   <Button
                     size="xs"
-                    variant="secondary"
-                    disabled={bulkScheduling}
+                    variant="primary"
+                    disabled={scheduleAllMutation.isPending}
                     onClick={handleScheduleAllUnscheduled}
                   >
-                    <Calendar className="h-3 w-3" />
-                    {bulkScheduling ? 'Scheduling...' : `Schedule all +7d (${unscheduled.length})`}
+                    <Sparkles className="h-3 w-3" />
+                    {scheduleAllMutation.isPending
+                      ? 'Scheduling...'
+                      : `Smart Schedule All (max 2/day)`}
                   </Button>
                 )}
               </div>
