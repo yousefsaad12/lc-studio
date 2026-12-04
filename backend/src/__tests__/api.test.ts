@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { testClient } from 'hono/testing';
 import { createApp } from '../app.js';
 import { commitWorkbookImport, previewWorkbook } from '../modules/imports/imports.service.js';
 import { parseStructuredNote } from '../modules/analytics/notes-parser.js';
@@ -44,11 +45,17 @@ describe('Workbook Import & Idempotency', () => {
 });
 
 describe('REST API Endpoints', () => {
-  it('GET /api/health returns ok', async () => {
+  it('GET /api/health returns ok (including via typed Hono RPC client)', async () => {
     const res = await app.request('/api/health');
     expect(res.status).toBe(200);
     const json = (await res.json()) as any;
     expect(json.status).toBe('ok');
+
+    const rpc = testClient(app);
+    const rpcRes = await rpc.api.health.$get();
+    expect(rpcRes.status).toBe(200);
+    const rpcJson = await rpcRes.json();
+    expect(rpcJson.status).toBe('ok');
   });
 
   it('returns consistent JSON error envelopes for 404 and invalid IDs', async () => {

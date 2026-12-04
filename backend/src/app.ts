@@ -14,15 +14,15 @@ import { importsRoutes } from './modules/imports/imports.routes.js';
 import { settingsRoutes } from './modules/settings/settings.routes.js';
 
 export function createApp() {
-  const app = new Hono();
+  const base = new Hono();
 
   if (env.NODE_ENV !== 'test') {
-    app.use('*', logger());
+    base.use('*', logger());
   }
 
-  app.use('*', secureHeaders());
+  base.use('*', secureHeaders());
 
-  app.use(
+  base.use(
     '/api/*',
     cors({
       origin: env.CORS_ORIGINS,
@@ -31,18 +31,18 @@ export function createApp() {
     })
   );
 
-  app.notFound(notFoundHandler);
-  app.onError(errorHandler);
+  base.notFound(notFoundHandler);
+  base.onError(errorHandler);
 
-  app.get('/api/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }));
-
-  app.route('/api/problems', problemsRoutes);
-  app.route('/api/attempts', attemptsRoutes);
-  app.route('/api/comments', commentsRoutes);
-  app.route('/api/reviews', reviewsRoutes);
-  app.route('/api/analytics', analyticsRoutes);
-  app.route('/api/imports', importsRoutes);
-  app.route('/api/settings', settingsRoutes);
-
-  return app;
+  return base
+    .get('/api/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }))
+    .route('/api/problems', problemsRoutes)
+    .route('/api/attempts', attemptsRoutes)
+    .route('/api/comments', commentsRoutes)
+    .route('/api/reviews', reviewsRoutes)
+    .route('/api/analytics', analyticsRoutes)
+    .route('/api/imports', importsRoutes)
+    .route('/api/settings', settingsRoutes);
 }
+
+export type AppType = ReturnType<typeof createApp>;
