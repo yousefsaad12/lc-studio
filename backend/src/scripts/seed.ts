@@ -2,7 +2,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { commitWorkbookImport } from '../modules/imports/imports.service.js';
-import { syncDeterministicGraph } from '../modules/graph/graph.service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const backendDir = path.resolve(__dirname, '../..');
@@ -23,9 +22,6 @@ async function main() {
   } catch (err) {
     console.warn('[Seed] Skipped NeetCode 250 workbook:', (err as Error).message);
   }
-
-  const graphRes = await syncDeterministicGraph();
-  console.log('[Seed] Deterministic graph synced:', graphRes);
 }
 
 main()

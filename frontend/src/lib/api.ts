@@ -493,26 +493,6 @@ export const api = {
     return request<WeeklyAnalyticsData>(`/api/analytics/weekly${qs}`);
   },
 
-  // Knowledge Graph
-  getGraph: (params: Record<string, string | boolean | undefined>) => {
-    const qs = new URLSearchParams();
-    for (const [k, v] of Object.entries(params)) {
-      if (v !== undefined && v !== '') qs.set(k, String(v));
-    }
-    return request<{ nodes: any[]; edges: any[] }>(`/api/graph?${qs.toString()}`);
-  },
-  syncGraph: () => request<{ nodesUpserted: number; edgesUpserted: number }>('/api/graph/sync', { method: 'POST' }),
-  getGraphNode: (id: number) => request<any>(`/api/graph/nodes/${id}`),
-  createGraphNode: (payload: Record<string, unknown>) =>
-    request<any>('/api/graph/nodes', { method: 'POST', body: JSON.stringify(payload) }),
-  createGraphEdge: (payload: Record<string, unknown>) =>
-    request<any>('/api/graph/edges', { method: 'POST', body: JSON.stringify(payload) }),
-  reviewGraphEdge: (id: number, reviewState: 'APPROVED' | 'REJECTED') =>
-    request<any>(`/api/graph/edges/${id}/review`, {
-      method: 'PATCH',
-      body: JSON.stringify({ reviewState }),
-    }),
-
   // Imports & Exports
   listImportBatches: () => request<any[]>('/api/imports/batches'),
   previewWorkbook: (file: File, sheet?: string) => {

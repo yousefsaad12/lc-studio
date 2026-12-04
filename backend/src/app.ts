@@ -6,7 +6,6 @@ import { attemptsRoutes } from './modules/attempts/attempts.routes.js';
 import { commentsRoutes } from './modules/comments/comments.routes.js';
 import { reviewsRoutes } from './modules/reviews/reviews.routes.js';
 import { analyticsRoutes } from './modules/analytics/analytics.routes.js';
-import { graphRoutes } from './modules/graph/graph.routes.js';
 import { importsRoutes } from './modules/imports/imports.routes.js';
 import { settingsRoutes } from './modules/settings/settings.routes.js';
 
@@ -31,7 +30,6 @@ export function createApp() {
   app.route('/api/comments', commentsRoutes);
   app.route('/api/reviews', reviewsRoutes);
   app.route('/api/analytics', analyticsRoutes);
-  app.route('/api/graph', graphRoutes);
   app.route('/api/imports', importsRoutes);
   app.route('/api/settings', settingsRoutes);
 

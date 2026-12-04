@@ -3,9 +3,6 @@ import {
   ATTEMPT_OUTCOMES,
   COMMENT_CATEGORIES,
   DIFFICULTIES,
-  GRAPH_ORIGINS,
-  KNOWLEDGE_EDGE_TYPES,
-  KNOWLEDGE_NODE_TYPES,
   PROBLEM_STATUSES,
   REVIEW_STATUSES,
   SOLVING_MODES,
@@ -94,27 +91,6 @@ export const completeReviewSchema = z.object({
   rescheduleDays: z.number().int().min(0).max(365).optional(),
   confidenceAfter: z.number().int().min(1).max(5).nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
-});
-
-export const createGraphNodeSchema = z.object({
-  type: z.enum(KNOWLEDGE_NODE_TYPES),
-  label: z.string().trim().min(1).max(150),
-  description: z.string().max(2000).nullable().optional(),
-  origin: z.enum(GRAPH_ORIGINS).default('USER_CONFIRMED'),
-});
-
-export const createGraphEdgeSchema = z.object({
-  sourceId: z.number().int().positive(),
-  targetId: z.number().int().positive(),
-  relationType: z.enum(KNOWLEDGE_EDGE_TYPES),
-  origin: z.enum(GRAPH_ORIGINS).default('USER_CONFIRMED'),
-  confidence: z.number().min(0).max(1).nullable().optional(),
-  evidenceSummary: z.string().max(1000).nullable().optional(),
-  evidenceCommentIds: z.array(z.number().int().positive()).default([]),
-});
-
-export const reviewGraphEdgeSchema = z.object({
-  reviewState: z.enum(['APPROVED', 'REJECTED']),
 });
 
 export type CreateProblemInput = z.infer<typeof createProblemSchema>;

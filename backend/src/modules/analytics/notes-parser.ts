@@ -1,4 +1,5 @@
 import { MISTAKE_PATTERNS, NOTE_HEADING_MATCHERS, type NoteSectionKey } from '../../config/patterns.js';
+import type { WeekAttemptRecord, WeeklyProblemRecord } from './weekly.types.js';
 
 export interface ParsedNoteSections {
   idea: string | null;
@@ -89,4 +90,118 @@ export function extractMistakeSignals(comments: CommentEvidenceSource[], maxEvid
   })
     .filter((m) => m.count > 0)
     .sort((a, b) => b.count - a.count);
+}
+
+export function buildWeeklyNotes(
+  uniqueProblems: WeeklyProblemRecord[],
+  latestAttemptByProblem: Map<number, WeekAttemptRecord>
+) {
+  const entries: Array<{
+    commentId: number;
+    problemId: number;
+    leetcodeNumber: number | null;
+    problemTitle: string;
+    difficulty: string;
+    outcome: string;
+    topics: string[];
+    category: string;
+    idea: string | null;
+    keyFormula: string | null;
+    whereITripped: string[];
+    remember: string[];
+    rawContent: string;
+    createdAt: string;
+  }> = [];
+
+  const trippedPoints: Array<{
+    commentId: number;
+    problemId: number;
+    leetcodeNumber: number | null;
+    problemTitle: string;
+    difficulty: string;
+    text: string;
+  }> = [];
+
+  const rememberPoints: Array<{
+    commentId: number;
+    problemId: number;
+    leetcodeNumber: number | null;
+    problemTitle: string;
+    difficulty: string;
+    text: string;
+  }> = [];
+
+  const problemsMissingNotes: Array<{
+    id: number;
+    leetcodeNumber: number | null;
+    title: string;
+    difficulty: string;
+    outcome: string;
+  }> = [];
+
+  for (const p of uniqueProblems) {
+    const outcome = latestAttemptByProblem.get(p.id)?.outcome ?? 'ACCEPTED';
+    const meaningfulComments = p.comments.filter((c) => c.content.trim().length >= 8);
+
+    if (meaningfulComments.length === 0) {
+      problemsMissingNotes.push({
+        id: p.id,
+        leetcodeNumber: p.leetcodeNumber,
+        title: p.title,
+        difficulty: p.difficulty,
+        outcome,
+      });
+      continue;
+    }
+
+    for (const c of meaningfulComments) {
+      const parsed = parseStructuredNote(c.content, c.category);
+      entries.push({
+        commentId: c.id,
+        problemId: p.id,
+        leetcodeNumber: p.leetcodeNumber,
+        problemTitle: p.title,
+        difficulty: p.difficulty,
+        outcome,
+        topics: p.topics.map((pt) => pt.topic.name),
+        category: c.category,
+        idea: parsed.idea,
+        keyFormula: parsed.keyFormula,
+        whereITripped: parsed.whereITripped,
+        remember: parsed.remember,
+        rawContent: c.content,
+        createdAt: c.createdAt.toISOString(),
+      });
+
+      for (const text of parsed.whereITripped) {
+        trippedPoints.push({
+          commentId: c.id,
+          problemId: p.id,
+          leetcodeNumber: p.leetcodeNumber,
+          problemTitle: p.title,
+          difficulty: p.difficulty,
+          text,
+        });
+      }
+
+      for (const text of parsed.remember) {
+        rememberPoints.push({
+          commentId: c.id,
+          problemId: p.id,
+          leetcodeNumber: p.leetcodeNumber,
+          problemTitle: p.title,
+          difficulty: p.difficulty,
+          text,
+        });
+      }
+    }
+  }
+
+  return {
+    totalNotes: entries.length,
+    trippedPoints,
+    rememberPoints,
+    entries,
+    problemsMissingNotes,
+  };
 }

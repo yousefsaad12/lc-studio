@@ -15,7 +15,6 @@ const NAV_ITEMS = [
   { to: '/problems', label: 'Problems' },
   { to: '/revisits', label: 'Revisits' },
   { to: '/analytics', label: 'Analytics' },
-  { to: '/graph', label: 'Graph' },
   { to: '/settings', label: 'Settings' },
 ];
 

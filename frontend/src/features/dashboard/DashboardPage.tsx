@@ -90,11 +90,11 @@ export function DashboardPage() {
       desc: 'Evidence-based mastery by difficulty, topic weakness signals, and time-phase breakdowns.',
     },
     {
-      to: '/graph',
-      icon: Network,
-      title: 'Knowledge Graph',
-      metric: `${overview.totalComments} evidence notes`,
-      desc: 'Interactive React Flow map linking problems, patterns, data structures, and recurring mistakes.',
+      to: '/topics',
+      icon: Terminal,
+      title: 'Topics Roadmap',
+      metric: `${overview.totalComments} notes`,
+      desc: 'Track mastery across NeetCode 250 topic categories and jump straight into weak areas.',
     },
     {
       to: '/revisits',
@@ -155,8 +155,8 @@ export function DashboardPage() {
             className="mt-5 max-w-2xl font-mono text-[14px] leading-relaxed text-[#8B8D98] sm:text-[15px]"
           >
             Measure real algorithmic mastery—not just solved counts. Track reading, thinking,
-            coding, and debug times, log learning evidence, explore your knowledge graph, and
-            schedule spaced-repetition revisits from one keyboard-first workspace.
+            coding, and debug times, review weekly gaps and structured notes, and schedule
+            spaced-repetition revisits from one keyboard-first workspace.
           </motion.p>
 
           {/* Interactive shadcn/ui Radix Tabs Terminal Box (db-studio style) */}
@@ -269,9 +269,9 @@ export function DashboardPage() {
               <Database className="h-4 w-4" />
               Open Problem Tracker
             </Button>
-            <Button size="lg" variant="secondary" onClick={() => navigate('/graph')}>
-              <Network className="h-4 w-4 text-[#7A9AF2]" />
-              Explore Knowledge Graph
+            <Button size="lg" variant="secondary" onClick={() => navigate('/analytics')}>
+              <BarChart3 className="h-4 w-4 text-[#7A9AF2]" />
+              Weekly Analytics
             </Button>
             <Button size="lg" variant="secondary" onClick={() => navigate('/revisits')}>
               <RotateCcw className="h-4 w-4 text-[#7A9AF2]" />

@@ -222,21 +222,6 @@ describe('REST API Endpoints', () => {
     const delRes = await app.request(`/api/problems/${created.id}`, { method: 'DELETE' });
     expect(delRes.status).toBe(200);
   });
-
-  it('GET /api/graph returns comment-driven nodes and edges with evidence', async () => {
-    const syncRes = await app.request('/api/graph/sync', { method: 'POST' });
-    expect(syncRes.status).toBe(200);
-    const res = await app.request('/api/graph');
-    expect(res.status).toBe(200);
-    const data = ((await res.json()) as any).data;
-
-    expect(data.nodes.length).toBeGreaterThan(20);
-    expect(data.edges.length).toBeGreaterThan(15);
-    const mistakeNodes = data.nodes.filter((n: any) => n.type === 'MISTAKE');
-    expect(mistakeNodes.length).toBeGreaterThan(0);
-    const problemNodes = data.nodes.filter((n: any) => n.type === 'PROBLEM');
-    expect(problemNodes.every((n: any) => (n.problem?._count?.comments ?? 0) > 0)).toBe(true);
-  });
 });
 
 describe('Structured Note Parser', () => {
