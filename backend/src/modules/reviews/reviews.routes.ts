@@ -2,9 +2,10 @@ import { Hono } from 'hono';
 import {
   completeReviewSchema,
   createReviewSchema,
+  dismissReviewSchema,
   scheduleReviewSchema,
 } from '../../schemas/index.js';
-import { AppError } from '../../lib/errors.js';
+import { parseJson } from '../../lib/http.js';
 import {
   completeReview,
   createReview,
@@ -24,29 +25,25 @@ reviewsRoutes.get('/', async (c) => {
 });
 
 reviewsRoutes.post('/schedule', async (c) => {
-  const parsed = scheduleReviewSchema.parse(await c.req.json());
+  const parsed = await parseJson(c, scheduleReviewSchema);
   const data = await scheduleReview(parsed);
   return c.json({ data }, 201);
 });
 
 reviewsRoutes.post('/complete', async (c) => {
-  const parsed = completeReviewSchema.parse(await c.req.json());
+  const parsed = await parseJson(c, completeReviewSchema);
   const data = await completeReview(parsed);
   return c.json({ data });
 });
 
 reviewsRoutes.post('/dismiss', async (c) => {
-  const body = (await c.req.json()) as { problemId?: number };
-  const problemId = Number(body.problemId);
-  if (!problemId || Number.isNaN(problemId)) {
-    throw new AppError(400, 'INVALID_ID', 'Valid problemId is required');
-  }
-  const data = await dismissReview(problemId);
+  const parsed = await parseJson(c, dismissReviewSchema);
+  const data = await dismissReview(parsed.problemId);
   return c.json({ data });
 });
 
 reviewsRoutes.post('/', async (c) => {
-  const parsed = createReviewSchema.parse(await c.req.json());
+  const parsed = await parseJson(c, createReviewSchema);
   const data = await createReview(parsed);
   return c.json({ data }, 201);
 });

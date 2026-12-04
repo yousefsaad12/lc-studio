@@ -1,6 +1,10 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { logger } from 'hono/logger';
+import { secureHeaders } from 'hono/secure-headers';
+import { env } from './config/env.js';
 import { errorHandler } from './lib/errors.js';
+import { notFoundHandler } from './lib/http.js';
 import { problemsRoutes } from './modules/problems/problems.routes.js';
 import { attemptsRoutes } from './modules/attempts/attempts.routes.js';
 import { commentsRoutes } from './modules/comments/comments.routes.js';
@@ -12,15 +16,22 @@ import { settingsRoutes } from './modules/settings/settings.routes.js';
 export function createApp() {
   const app = new Hono();
 
+  if (env.NODE_ENV !== 'test') {
+    app.use('*', logger());
+  }
+
+  app.use('*', secureHeaders());
+
   app.use(
     '/api/*',
     cors({
-      origin: ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173'],
+      origin: env.CORS_ORIGINS,
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization'],
     })
   );
 
+  app.notFound(notFoundHandler);
   app.onError(errorHandler);
 
   app.get('/api/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }));

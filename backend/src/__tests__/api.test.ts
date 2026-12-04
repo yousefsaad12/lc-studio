@@ -51,6 +51,18 @@ describe('REST API Endpoints', () => {
     expect(json.status).toBe('ok');
   });
 
+  it('returns consistent JSON error envelopes for 404 and invalid IDs', async () => {
+    const notFoundRes = await app.request('/api/does-not-exist');
+    expect(notFoundRes.status).toBe(404);
+    const nfJson = (await notFoundRes.json()) as any;
+    expect(nfJson.error.code).toBe('NOT_FOUND');
+
+    const badIdRes = await app.request('/api/problems/abc');
+    expect(badIdRes.status).toBe(400);
+    const badJson = (await badIdRes.json()) as any;
+    expect(badJson.error.code).toBe('INVALID_ID');
+  });
+
   it('GET /api/problems returns seeded workbook data with pagination and filtering', async () => {
     const res = await app.request('/api/problems?pageSize=25');
     expect(res.status).toBe(200);

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { createCommentSchema, updateCommentSchema } from '../../schemas/index.js';
-import { AppError } from '../../lib/errors.js';
+import { parseIdParam, parseJson } from '../../lib/http.js';
 import {
   createComment,
   deleteComment,
@@ -22,22 +22,20 @@ commentsRoutes.get('/', async (c) => {
 });
 
 commentsRoutes.post('/', async (c) => {
-  const parsed = createCommentSchema.parse(await c.req.json());
+  const parsed = await parseJson(c, createCommentSchema);
   const data = await createComment(parsed);
   return c.json({ data }, 201);
 });
 
 commentsRoutes.patch('/:id', async (c) => {
-  const id = Number.parseInt(c.req.param('id'), 10);
-  if (Number.isNaN(id)) throw new AppError(400, 'INVALID_ID', 'Invalid comment ID');
-  const parsed = updateCommentSchema.parse(await c.req.json());
+  const id = parseIdParam(c, 'id', 'comment');
+  const parsed = await parseJson(c, updateCommentSchema);
   const data = await updateComment(id, parsed);
   return c.json({ data });
 });
 
 commentsRoutes.delete('/:id', async (c) => {
-  const id = Number.parseInt(c.req.param('id'), 10);
-  if (Number.isNaN(id)) throw new AppError(400, 'INVALID_ID', 'Invalid comment ID');
+  const id = parseIdParam(c, 'id', 'comment');
   const data = await deleteComment(id);
   return c.json({ data });
 });
