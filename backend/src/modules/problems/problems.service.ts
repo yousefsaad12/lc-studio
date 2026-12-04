@@ -1,5 +1,5 @@
 import { prisma, type Prisma } from '../../db/index.js';
-import type { CreateProblemInput, UpdateProblemInput } from '../../schemas/index.js';
+import type { CreateProblemInput, UpdateProblemInput } from './problems.schema.js';
 import { AppError } from '../../lib/errors.js';
 import { extractSlugFromUrl, normalizeTopicName, slugify } from '../../lib/slug.js';
 
@@ -120,7 +120,7 @@ export async function listProblems(query: ListProblemsQuery) {
           take: 1,
         },
         _count: {
-          select: { attempts: true, comments: true, reviews: true, insights: true },
+          select: { attempts: true, comments: true, reviews: true },
         },
       },
     }),
@@ -135,7 +135,6 @@ export async function listProblems(query: ListProblemsQuery) {
       attemptCount: p._count.attempts,
       commentCount: p._count.comments,
       reviewCount: p._count.reviews,
-      insightCount: p._count.insights,
     })),
     pagination: {
       page,
@@ -157,7 +156,6 @@ export async function getProblemDetail(id: number) {
         include: { attempt: { select: { id: true, outcome: true, attemptedAt: true } } },
       },
       reviews: { orderBy: { createdAt: 'desc' } },
-      insights: { orderBy: { createdAt: 'desc' } },
     },
   });
 

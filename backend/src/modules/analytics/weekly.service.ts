@@ -1,6 +1,6 @@
 import { prisma } from '../../db/index.js';
 import { avg, DAY_LABELS, getIsoWeekStart, round1, toIsoDate } from '../../lib/dates.js';
-import { DIFFICULTIES } from '../../schemas/index.js';
+import { DIFFICULTIES } from '../../schemas/enums.js';
 import { buildWeeklyNotes, extractMistakeSignals } from './notes-parser.js';
 import { buildTopicBreakdown, detectProcessBottlenecks } from './weekly-gaps.js';
 import { buildBacklogDrills, buildRevisitPlan, rankWeeklyProblems } from './weekly-practice.js';

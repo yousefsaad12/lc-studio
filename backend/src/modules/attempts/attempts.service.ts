@@ -1,6 +1,6 @@
 import { prisma } from '../../db/index.js';
 import { AppError } from '../../lib/errors.js';
-import type { CreateAttemptInput } from '../../schemas/index.js';
+import type { CreateAttemptInput, UpsertLatestAttemptInput } from './attempts.schema.js';
 
 export async function createAttempt(input: CreateAttemptInput) {
   const problem = await prisma.problem.findUnique({ where: { id: input.problemId } });
@@ -71,18 +71,6 @@ export async function createAttempt(input: CreateAttemptInput) {
 
     return created;
   });
-}
-
-export interface UpsertLatestAttemptInput {
-  outcome?: string;
-  submitCount?: number;
-  readingTimeMin?: number | null;
-  thinkingTimeMin?: number | null;
-  codingTimeMin?: number | null;
-  debugTimeMin?: number | null;
-  totalTimeMin?: number | null;
-  solvedIndependently?: boolean;
-  attemptedAt?: string | null;
 }
 
 export async function upsertLatestAttempt(problemId: number, body: UpsertLatestAttemptInput) {

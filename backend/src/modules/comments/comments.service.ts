@@ -1,6 +1,6 @@
 import { prisma } from '../../db/index.js';
 import { AppError } from '../../lib/errors.js';
-import type { CreateCommentInput, UpdateCommentInput } from '../../schemas/index.js';
+import type { CreateCommentInput, UpdateCommentInput } from './comments.schema.js';
 
 export async function listComments(filters: {
   problemId?: number;

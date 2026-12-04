@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { createAttemptSchema, upsertLatestAttemptSchema } from '../../schemas/index.js';
+import { createAttemptSchema, upsertLatestAttemptSchema } from './attempts.schema.js';
 import { parseIdParam, parseJson } from '../../lib/http.js';
 import {
   createAttempt,

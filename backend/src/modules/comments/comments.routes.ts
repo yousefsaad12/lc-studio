@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { createCommentSchema, updateCommentSchema } from '../../schemas/index.js';
+import { createCommentSchema, updateCommentSchema } from './comments.schema.js';
 import { parseIdParam, parseJson } from '../../lib/http.js';
 import {
   createComment,

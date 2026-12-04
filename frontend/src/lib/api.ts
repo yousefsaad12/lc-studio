@@ -88,23 +88,6 @@ export interface ReviewItem {
   createdAt: string;
 }
 
-export interface InsightItem {
-  id: number;
-  aiRunId: number | null;
-  problemId: number | null;
-  commentId: number | null;
-  category: string;
-  title: string;
-  description: string;
-  confidence: number | null;
-  evidenceJson: string | null;
-  provider: string | null;
-  reviewState: string;
-  createdAt: string;
-  problem?: { id: number; leetcodeNumber: number | null; title: string } | null;
-  comment?: { id: number; content: string } | null;
-}
-
 export interface ProblemListItem {
   id: number;
   slug: string;
@@ -126,14 +109,12 @@ export interface ProblemListItem {
   attemptCount: number;
   commentCount: number;
   reviewCount: number;
-  insightCount: number;
 }
 
-export interface ProblemDetail extends Omit<ProblemListItem, 'latestAttempt' | 'latestComment' | 'attemptCount' | 'commentCount' | 'reviewCount' | 'insightCount'> {
+export interface ProblemDetail extends Omit<ProblemListItem, 'latestAttempt' | 'latestComment' | 'attemptCount' | 'commentCount' | 'reviewCount'> {
   attempts: AttemptItem[];
   comments: CommentItem[];
   reviews: ReviewItem[];
-  insights: InsightItem[];
   relatedProblems: Array<{
     id: number;
     leetcodeNumber: number | null;

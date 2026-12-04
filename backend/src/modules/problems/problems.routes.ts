@@ -4,7 +4,7 @@ import {
   createProblemSchema,
   listProblemsQuerySchema,
   updateProblemSchema,
-} from '../../schemas/index.js';
+} from './problems.schema.js';
 import { parseIdParam, parseJson, parseQuery } from '../../lib/http.js';
 import {
   bulkUpdateProblems,

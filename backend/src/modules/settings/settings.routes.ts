@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { updatePreferenceSchema } from '../../schemas/index.js';
+import { updatePreferenceSchema } from './settings.schema.js';
 import { parseJson } from '../../lib/http.js';
 import { getAllPreferences, savePreference } from './settings.service.js';
 

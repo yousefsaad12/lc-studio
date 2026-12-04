@@ -1,6 +1,6 @@
 import { prisma } from '../../db/index.js';
 import { avg, round1 } from '../../lib/dates.js';
-import { DIFFICULTIES } from '../../schemas/index.js';
+import { DIFFICULTIES } from '../../schemas/enums.js';
 import { extractMistakeSignals } from './notes-parser.js';
 
 export async function getAnalyticsOverview() {

@@ -6,7 +6,7 @@ import type {
   CompleteReviewInput,
   CreateReviewInput,
   ScheduleReviewInput,
-} from '../../schemas/index.js';
+} from './reviews.schema.js';
 
 export async function listReviewsQueue(filters: { status?: string; problemId?: number }) {
   const now = new Date();

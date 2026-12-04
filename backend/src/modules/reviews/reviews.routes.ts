@@ -4,7 +4,7 @@ import {
   createReviewSchema,
   dismissReviewSchema,
   scheduleReviewSchema,
-} from '../../schemas/index.js';
+} from './reviews.schema.js';
 import { parseJson } from '../../lib/http.js';
 import {
   completeReview,
