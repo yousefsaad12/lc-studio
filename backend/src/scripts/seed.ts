@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { commitWorkbookImport } from '../modules/imports/imports.service.js';
+import { setupCompaniesAndImportIbm } from '../modules/companies/companies.service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const backendDir = path.resolve(__dirname, '../..');
@@ -22,6 +23,16 @@ async function main() {
   } catch (err) {
     console.warn('[Seed] Skipped NeetCode 250 workbook:', (err as Error).message);
   }
+
+  console.log('[Seed] 3/3 Backfilling company tags and importing IBM CSV');
+  const companies = await setupCompaniesAndImportIbm();
+  console.log('[Seed] Unknown backfill:', companies.backfill);
+  console.log('[Seed] IBM import:', {
+    totalRows: companies.ibm.totalRows,
+    matchedCount: companies.ibm.matchedCount,
+    createdCount: companies.ibm.createdCount,
+    linkedCount: companies.ibm.linkedCount,
+  });
 }
 
 main()

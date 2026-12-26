@@ -241,6 +241,16 @@ export function ProblemDetailPage() {
                 {t.name}
               </Link>
             ))}
+            {(problem.companies ?? []).map((c) => (
+              <Link
+                key={`company-${c.id}`}
+                to={`/companies?company=${encodeURIComponent(c.slug)}`}
+                className="rounded-[2px] border border-[#292A30] bg-[#15161A] px-1.5 py-0.5 font-mono text-[10px] text-[#A1A1AA] hover:border-[#5278E8] hover:text-[#F4F4F5]"
+              >
+                {c.name}
+                {c.frequency != null ? ` · ${c.frequency}%` : ''}
+              </Link>
+            ))}
           </div>
           <div className="flex items-center gap-3 font-mono text-[11px] text-[#71717A]">
             <span>Attempts: {problem.attempts.length}</span>

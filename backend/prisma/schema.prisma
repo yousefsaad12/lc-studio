@@ -29,6 +29,7 @@ model Problem {
   updatedAt       DateTime  @updatedAt
 
   topics          ProblemTopic[]
+  companies       ProblemCompany[]
   attempts        Attempt[]
   comments        Comment[]
   reviews         Review[]
@@ -58,6 +59,30 @@ model ProblemTopic {
 
   @@id([problemId, topicId])
   @@index([topicId])
+}
+
+model Company {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  problems  ProblemCompany[]
+}
+
+model ProblemCompany {
+  id        Int      @id @default(autoincrement())
+  problemId Int
+  companyId Int
+  frequency Float?
+  createdAt DateTime @default(now())
+
+  problem   Problem  @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([problemId, companyId])
+  @@index([companyId])
+  @@index([problemId])
 }
 
 model Attempt {

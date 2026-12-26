@@ -31,6 +31,7 @@ export const listProblemsQuerySchema = z.object({
   topic: z.string().optional(),
   needsReview: z.string().optional(),
   independent: z.string().optional(),
+  company: z.string().optional(),
   sortBy: z.string().optional(),
   sortDir: z.enum(['asc', 'desc']).optional().default('desc'),
   page: z.coerce.number().int().min(1).default(1),

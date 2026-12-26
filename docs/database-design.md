@@ -31,6 +31,11 @@
 - `Topic`: `id`, `name` (unique), `slug` (unique), `category` (`TOPIC | PATTERN | DATA_STRUCTURE`), `createdAt`
 - `ProblemTopic`: composite PK `(problemId, topicId)`, cascade delete
 
+### `Company` & `ProblemCompany`
+- `Company`: `id`, `name` (unique), `slug` (unique), `createdAt`
+- `ProblemCompany`: `id`, `problemId`, `companyId`, `frequency` (Float?), `createdAt`, unique `(problemId, companyId)`, cascade delete
+- Untagged problems are linked to the placeholder company `Unknown` (`unknown`). Tagging a problem with a real company removes the `Unknown` link.
+
 ### `Attempt`
 - `id` (Int, PK)
 - `problemId` (Int, FK → `Problem`, cascade delete, indexed)

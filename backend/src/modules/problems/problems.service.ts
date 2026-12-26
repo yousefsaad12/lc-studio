@@ -2,6 +2,10 @@ import { prisma, type Prisma } from '../../db/index.js';
 import type { CreateProblemInput, UpdateProblemInput } from './problems.schema.js';
 import { AppError } from '../../lib/errors.js';
 import { extractSlugFromUrl, normalizeTopicName, slugify } from '../../lib/slug.js';
+import {
+  mapCompanyTags,
+  tagProblemWithUnknownIfNeeded,
+} from '../companies/companies.service.js';
 
 export interface ListProblemsQuery {
   search?: string;
@@ -10,6 +14,7 @@ export interface ListProblemsQuery {
   topic?: string;
   needsReview?: string;
   independent?: string;
+  company?: string;
   sortBy?: string;
   sortDir?: 'asc' | 'desc';
   page?: number;
@@ -69,6 +74,12 @@ export async function listProblems(query: ListProblemsQuery) {
     andConditions.push({ attempts: { some: { solvedIndependently: false } } });
   }
 
+  if (query.company?.trim()) {
+    andConditions.push({
+      companies: { some: { company: { slug: slugify(query.company) } } },
+    });
+  }
+
   if (andConditions.length > 0) {
     where.AND = andConditions;
   }
@@ -111,6 +122,7 @@ export async function listProblems(query: ListProblemsQuery) {
       take: pageSize,
       include: {
         topics: { include: { topic: true } },
+        companies: { include: { company: true } },
         attempts: {
           orderBy: [{ attemptedAt: 'desc' }, { createdAt: 'desc' }],
           take: 1,
@@ -130,6 +142,7 @@ export async function listProblems(query: ListProblemsQuery) {
     items: items.map((p) => ({
       ...p,
       topics: p.topics.map((t) => t.topic),
+      companies: mapCompanyTags(p.companies),
       latestAttempt: p.attempts[0] ?? null,
       latestComment: p.comments[0] ?? null,
       attemptCount: p._count.attempts,
@@ -150,6 +163,7 @@ export async function getProblemDetail(id: number) {
     where: { id },
     include: {
       topics: { include: { topic: true } },
+      companies: { include: { company: true } },
       attempts: { orderBy: [{ attemptedAt: 'desc' }, { createdAt: 'desc' }] },
       comments: {
         orderBy: { createdAt: 'desc' },
@@ -187,6 +201,7 @@ export async function getProblemDetail(id: number) {
   return {
     ...problem,
     topics: problem.topics.map((t) => t.topic),
+    companies: mapCompanyTags(problem.companies),
     relatedProblems: related,
   };
 }
@@ -232,10 +247,20 @@ export async function createProblem(input: CreateProblemInput) {
       });
     }
 
-    return tx.problem.findUnique({
-      where: { id: problem.id },
-      include: { topics: { include: { topic: true } } },
+    return problem.id;
+  }).then(async (problemId) => {
+    await tagProblemWithUnknownIfNeeded(problemId);
+    const created = await prisma.problem.findUnique({
+      where: { id: problemId },
+      include: { topics: { include: { topic: true } }, companies: { include: { company: true } } },
     });
+    return created
+      ? {
+          ...created,
+          topics: created.topics.map((t) => t.topic),
+          companies: mapCompanyTags(created.companies),
+        }
+      : created;
   });
 }
 
@@ -291,9 +316,17 @@ export async function updateProblem(id: number, input: UpdateProblemInput) {
 
     return tx.problem.findUnique({
       where: { id },
-      include: { topics: { include: { topic: true } } },
+      include: { topics: { include: { topic: true } }, companies: { include: { company: true } } },
     });
-  });
+  }).then((updated) =>
+    updated
+      ? {
+          ...updated,
+          topics: updated.topics.map((t) => t.topic),
+          companies: mapCompanyTags(updated.companies),
+        }
+      : updated
+  );
 }
 
 export async function bulkUpdateProblems(input: {

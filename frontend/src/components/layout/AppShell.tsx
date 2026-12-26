@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Home', exact: true },
   { to: '/topics', label: 'Topics' },
   { to: '/problems', label: 'Problems' },
+  { to: '/companies', label: 'Listed by Company' },
   { to: '/revisits', label: 'Revisits' },
   { to: '/analytics', label: 'Analytics' },
   { to: '/settings', label: 'Settings' },

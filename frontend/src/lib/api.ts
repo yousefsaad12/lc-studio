@@ -88,6 +88,36 @@ export interface ReviewItem {
   createdAt: string;
 }
 
+export interface CompanyTag {
+  id: number;
+  name: string;
+  slug: string;
+  frequency: number | null;
+}
+
+export interface CompanySummary {
+  id: number;
+  name: string;
+  slug: string;
+  createdAt: string;
+  problemCount: number;
+  solvedCount: number;
+  needsReviewCount: number;
+  notStartedCount: number;
+}
+
+export interface CompanyImportResult {
+  company: { id: number; name: string; slug: string };
+  filename: string;
+  totalRows: number;
+  matchedCount: number;
+  createdCount: number;
+  linkedCount: number;
+  updatedFrequencyCount: number;
+  skippedCount: number;
+  errorCount: number;
+}
+
 export interface ProblemListItem {
   id: number;
   slug: string;
@@ -103,7 +133,9 @@ export interface ProblemListItem {
   lastAttemptedAt: string | null;
   lastSolvedAt: string | null;
   needsMetadata: boolean;
+  frequency?: number | null;
   topics: TopicItem[];
+  companies?: CompanyTag[];
   latestAttempt: AttemptItem | null;
   latestComment: CommentItem | null;
   attemptCount: number;
@@ -111,7 +143,7 @@ export interface ProblemListItem {
   reviewCount: number;
 }
 
-export interface ProblemDetail extends Omit<ProblemListItem, 'latestAttempt' | 'latestComment' | 'attemptCount' | 'commentCount' | 'reviewCount'> {
+export interface ProblemDetail extends Omit<ProblemListItem, 'latestAttempt' | 'latestComment' | 'attemptCount' | 'commentCount' | 'reviewCount' | 'frequency'> {
   attempts: AttemptItem[];
   comments: CommentItem[];
   reviews: ReviewItem[];
@@ -428,6 +460,35 @@ export const api = {
     request<{ deleted: boolean }>(`/api/problems/${id}`, { method: 'DELETE' }),
   listTopics: () => request<TopicItem[]>('/api/problems/topics'),
   listProblemsByTopic: () => request<any[]>('/api/problems/by-topic'),
+
+  // Companies
+  listCompanies: () => request<CompanySummary[]>('/api/companies'),
+  listCompanyProblems: (slug: string, params: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== '') qs.set(k, String(v));
+    }
+    return request<{
+      company: { id: number; name: string; slug: string };
+      items: ProblemListItem[];
+      pagination: { page: number; pageSize: number; total: number; totalPages: number };
+    }>(`/api/companies/${encodeURIComponent(slug)}/problems?${qs.toString()}`);
+  },
+  importCompanyCsv: (payload: { companyName?: string; file?: File | null; bundled?: boolean }) => {
+    if (payload.file) {
+      const fd = new FormData();
+      fd.append('file', payload.file);
+      if (payload.companyName) fd.append('companyName', payload.companyName);
+      return request<CompanyImportResult>('/api/companies/import', { method: 'POST', body: fd });
+    }
+    return request<CompanyImportResult>('/api/companies/import', {
+      method: 'POST',
+      body: JSON.stringify({
+        companyName: payload.companyName ?? 'IBM',
+        bundled: payload.bundled ?? true,
+      }),
+    });
+  },
 
   // Attempts
   createAttempt: (payload: Record<string, unknown>) =>
