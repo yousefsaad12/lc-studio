@@ -35,6 +35,7 @@ docs/                 # Product, architecture, database, design system, audit, a
   - `ai` — provider-independent `AIProvider` interface, `GeminiCliProvider` adapter (`spawn` with fixed binary path, timeout, output limit, cancellation, no shell injection), Zod output validation, insight approval workflow, weekly report generator
   - `imports` — Excel (`.xlsx`) parser (`exceljs`), format auto-detection (`TRACKING_LOG` & `ROADMAP_TEMPLATE`), preview, idempotent transactional commit, CSV/XLSX export
   - `settings` — local preferences, AI provider config & health check
+  - `companies` — company tags, per-company frequency lists, idempotent CSV import (bundled IBM list or uploaded CSV)
 - Centralized error handler middleware returning consistent `{ error: { code, message, details? } }` responses.
 - Business logic lives in `*.service.ts` files; route handlers only parse/validate inputs and serialize responses.
 

@@ -10,7 +10,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
-    "db:seed": "tsx src/scripts/seed.ts"
+    "db:seed": "tsx src/scripts/seed.ts",
+    "db:companies": "tsx src/scripts/setup-companies.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.13.8",

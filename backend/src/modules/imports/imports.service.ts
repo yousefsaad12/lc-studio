@@ -1,5 +1,6 @@
 import { prisma } from '../../db/index.js';
 import { slugify } from '../../lib/slug.js';
+import { tagProblemWithUnknownIfNeeded } from '../companies/companies.service.js';
 import {
   parseWorkbookBuffer,
   type ParsedWorkbookRow,
@@ -217,6 +218,14 @@ export async function commitWorkbookImport(
       },
     });
   });
+
+  const imported = await prisma.problem.findMany({
+    where: { slug: { in: uniqueRows.map((r) => r.slug) } },
+    select: { id: true },
+  });
+  for (const problem of imported) {
+    await tagProblemWithUnknownIfNeeded(problem.id);
+  }
 
   return {
     batch,

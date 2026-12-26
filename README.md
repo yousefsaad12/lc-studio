@@ -22,11 +22,24 @@ npm run db:generate
 npm run db:push
 
 # 3. Seed from backend/data/LeetCode (1).xlsx (idempotent)
+#    Also backfills company tags and imports backend/data/ibm-all.csv
 npm run db:seed
 
 # 4. Run Backend (http://localhost:3001) and Frontend (http://localhost:5173)
 npm run dev
 ```
+
+## Existing local database (keep solve progress)
+
+Company tagging is additive. On a machine that already has `backend/prisma/dev.db`:
+
+```bash
+npm run db:generate
+npm run db:push          # adds Company + ProblemCompany; does not drop existing rows
+npm run db:companies     # tags untagged problems as Unknown, then imports IBM CSV
+```
+
+`npm run db:companies` is idempotent: re-running it does not duplicate IBM links or overwrite `SOLVED` / `NEEDS_REVIEW` status, attempts, notes, or timestamps.
 
 ## Verification Commands
 

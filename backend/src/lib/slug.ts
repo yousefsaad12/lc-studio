@@ -16,6 +16,21 @@ export function extractSlugFromUrl(url: string | null | undefined): string | nul
   return match ? match[1].toLowerCase() : null;
 }
 
+/** LeetCode or NeetCode problem URLs, used for company CSV matching. */
+export function extractAnyProblemSlugFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const leetcode = extractSlugFromUrl(url);
+  if (leetcode) return leetcode;
+  const match = url.match(/(?:neetcode\.io|leetcode\.cn)\/(?:problems|problems-cn)\/([a-z0-9-]+)/i)
+    ?? url.match(/\/problems\/([a-z0-9-]+)/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+/** Case-insensitive title key with punctuation and spaces stripped. */
+export function normalizeTitleKey(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
 export function titleFromSlug(slug: string): string {
   return slug
     .split('-')

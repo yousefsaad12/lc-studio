@@ -23,6 +23,9 @@ const RevisitsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage }))
 );
+const CompaniesPage = lazy(() =>
+  import('@/features/companies/CompaniesPage').then((m) => ({ default: m.CompaniesPage }))
+);
 
 function PageFallback() {
   return (
@@ -39,6 +42,7 @@ export function App() {
           <Route path="/topics" element={<TopicsPage />} />
           <Route path="/problems" element={<ProblemsPage />} />
           <Route path="/problems/:id" element={<ProblemDetailPage />} />
+          <Route path="/companies" element={<CompaniesPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/revisits" element={<RevisitsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

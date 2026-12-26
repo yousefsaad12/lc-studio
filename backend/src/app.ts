@@ -12,6 +12,7 @@ import { reviewsRoutes } from './modules/reviews/reviews.routes.js';
 import { analyticsRoutes } from './modules/analytics/analytics.routes.js';
 import { importsRoutes } from './modules/imports/imports.routes.js';
 import { settingsRoutes } from './modules/settings/settings.routes.js';
+import { companiesRoutes } from './modules/companies/companies.routes.js';
 
 export function createApp() {
   const base = new Hono();
@@ -37,6 +38,7 @@ export function createApp() {
   return base
     .get('/api/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }))
     .route('/api/problems', problemsRoutes)
+    .route('/api/companies', companiesRoutes)
     .route('/api/attempts', attemptsRoutes)
     .route('/api/comments', commentsRoutes)
     .route('/api/reviews', reviewsRoutes)
