@@ -240,6 +240,70 @@ describe('Company REST endpoints', () => {
     expect(json.data.totalRows).toBe(178);
   });
 
+  it('logs R/T/C/D time on a company-listed problem and keeps it in sync with Problems', async () => {
+    const problem = await prisma.problem.create({
+      data: {
+        slug: `company-time-log-${Date.now()}`,
+        title: 'Company Time Log Problem',
+        leetcodeUrl: 'https://leetcode.com/problems/company-time-log-problem',
+        difficulty: 'MEDIUM',
+        status: 'NOT_STARTED',
+        needsReview: false,
+      },
+    });
+    const company = await prisma.company.create({
+      data: { name: 'Time Log Co', slug: `time-log-co-${Date.now()}` },
+    });
+    await prisma.problemCompany.create({
+      data: { problemId: problem.id, companyId: company.id, frequency: 42.5 },
+    });
+
+    const upsertRes = await app.request(`/api/attempts/latest/${problem.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        readingTimeMin: 4,
+        thinkingTimeMin: 11,
+        codingTimeMin: 7,
+        debugTimeMin: 3,
+      }),
+    });
+    expect(upsertRes.status).toBe(200);
+    const upserted = ((await upsertRes.json()) as any).data;
+    expect(upserted.readingTimeMin).toBe(4);
+    expect(upserted.thinkingTimeMin).toBe(11);
+    expect(upserted.codingTimeMin).toBe(7);
+    expect(upserted.debugTimeMin).toBe(3);
+    expect(upserted.totalTimeMin).toBe(25);
+
+    const companyRes = await app.request(
+      `/api/companies/${company.slug}/problems?search=Company%20Time%20Log%20Problem`
+    );
+    expect(companyRes.status).toBe(200);
+    const companyJson = (await companyRes.json()) as any;
+    const listed = companyJson.data.items.find((p: any) => p.id === problem.id);
+    expect(listed).toBeTruthy();
+    expect(listed.frequency).toBe(42.5);
+    expect(listed.latestAttempt.readingTimeMin).toBe(4);
+    expect(listed.latestAttempt.thinkingTimeMin).toBe(11);
+    expect(listed.latestAttempt.codingTimeMin).toBe(7);
+    expect(listed.latestAttempt.debugTimeMin).toBe(3);
+    expect(listed.latestAttempt.totalTimeMin).toBe(25);
+
+    const problemsRes = await app.request('/api/problems?search=Company%20Time%20Log%20Problem');
+    const problemsJson = (await problemsRes.json()) as any;
+    const fromProblems = problemsJson.data.items.find((p: any) => p.id === problem.id);
+    expect(fromProblems.latestAttempt.totalTimeMin).toBe(25);
+    expect(fromProblems.latestAttempt.thinkingTimeMin).toBe(11);
+
+    const detailRes = await app.request(`/api/problems/${problem.id}`);
+    const detail = ((await detailRes.json()) as any).data;
+    expect(detail.attempts[0].totalTimeMin).toBe(25);
+
+    await prisma.problem.delete({ where: { id: problem.id } });
+    await prisma.company.delete({ where: { id: company.id } });
+  });
+
   it('exposes company tags on existing problem list and detail endpoints', async () => {
     const listRes = await app.request('/api/problems?search=Two%20Sum&pageSize=5');
     const listJson = (await listRes.json()) as any;
