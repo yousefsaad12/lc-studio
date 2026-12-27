@@ -7,7 +7,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import {
   ArrowDown,
   ArrowUp,
@@ -15,7 +15,6 @@ import {
   Check,
   ChevronRight,
   ExternalLink,
-  MessageSquare,
   Search,
   Upload,
   X,
@@ -27,77 +26,14 @@ import {
   Input,
   Modal,
   SelectInput,
-  Textarea,
 } from '@/components/ui/primitives';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { cn, formatMinutes, formatShortDate } from '@/lib/utils';
-
-function normalizeThreeWayStatus(
-  status: string,
-  needsReview: boolean
-): 'SOLVED' | 'NEEDS_REVIEW' | 'NOT_STARTED' {
-  if (status === 'SOLVED' && !needsReview) return 'SOLVED';
-  if (status === 'NEEDS_REVIEW' || status === 'FAILED' || needsReview) return 'NEEDS_REVIEW';
-  return 'NOT_STARTED';
-}
+import { ExpandedProblemRow, normalizeThreeWayStatus } from '@/features/problems/ExpandedProblemRow';
 
 function formatFrequency(value: number | null | undefined) {
   if (value === null || value === undefined) return '—';
   return `${Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1)}%`;
-}
-
-function InlineNumberCell({
-  value,
-  placeholder = '—',
-  widthClass = 'w-12',
-  ariaLabel,
-  onCommit,
-}: {
-  value: number | null | undefined;
-  placeholder?: string;
-  widthClass?: string;
-  ariaLabel: string;
-  onCommit: (next: number | null) => void;
-}) {
-  const [draft, setDraft] = React.useState(
-    value !== null && value !== undefined ? String(value) : ''
-  );
-  React.useEffect(() => {
-    setDraft(value !== null && value !== undefined ? String(value) : '');
-  }, [value]);
-
-  const commit = () => {
-    const trimmed = draft.trim();
-    const parsed = trimmed === '' ? null : Number.parseInt(trimmed, 10);
-    if (trimmed !== '' && Number.isNaN(parsed)) {
-      setDraft(value !== null && value !== undefined ? String(value) : '');
-      return;
-    }
-    if (parsed !== (value ?? null)) onCommit(parsed);
-  };
-
-  return (
-    <input
-      type="text"
-      inputMode="numeric"
-      aria-label={ariaLabel}
-      value={draft}
-      placeholder={placeholder}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-        if (e.key === 'Escape') {
-          setDraft(value !== null && value !== undefined ? String(value) : '');
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
-      className={cn(
-        'relative z-10 h-7 rounded-lg border border-transparent bg-transparent px-1.5 text-center font-mono text-[13px] tabular-nums text-[#E4E4E7] placeholder:text-[#52525B] hover:border-[#262832] hover:bg-[#14161C] focus:border-[#5278E8] focus:bg-[#060709] focus:outline-none',
-        widthClass
-      )}
-    />
-  );
 }
 
 function InlineCommentCell({
@@ -271,6 +207,12 @@ export function CompaniesPage() {
     queryFn: api.listCompanies,
   });
 
+  const { data: topicsData } = useQuery({
+    queryKey: ['topics'],
+    queryFn: api.listTopics,
+    staleTime: 5 * 60_000,
+  });
+
   const selectedCompany =
     companies?.find((c) => c.slug === companySlug) ??
     companies?.find((c) => c.slug === 'ibm') ??
@@ -346,6 +288,37 @@ export function CompaniesPage() {
       if (!content) return null;
       if (commentId) return api.updateComment(commentId, { content });
       return api.createComment({ problemId, category: 'APPROACH', content });
+    },
+    onSuccess: invalidateAll,
+  });
+
+  const fullRecordMutation = useMutation({
+    mutationFn: async ({
+      problemId,
+      commentId,
+      hasAttemptInput,
+      problemPatch,
+      attemptPatch,
+      commentText,
+    }: {
+      problemId: number;
+      commentId: number | null;
+      hasAttemptInput: boolean;
+      problemPatch: Record<string, unknown>;
+      attemptPatch: Record<string, unknown>;
+      commentText: string | null;
+    }) => {
+      await api.updateProblem(problemId, problemPatch);
+      if (hasAttemptInput) {
+        await api.upsertLatestAttempt(problemId, attemptPatch);
+      }
+      if (commentText !== null && commentText.length > 0) {
+        if (commentId) {
+          await api.updateComment(commentId, { content: commentText });
+        } else {
+          await api.createComment({ problemId, category: 'APPROACH', content: commentText });
+        }
+      }
     },
     onSuccess: invalidateAll,
   });
@@ -602,9 +575,14 @@ export function CompaniesPage() {
         size: 86,
         header: () => <span className="font-mono text-[12px] uppercase tracking-wider text-[#A1A1AA]">Time</span>,
         cell: ({ row }) => (
-          <span className="font-mono text-[13px] tabular-nums text-[#F4F4F5]">
+          <button
+            type="button"
+            onClick={() => toggleExpand(row.original.id)}
+            title="Click to expand full problem details and time breakdown"
+            className="relative z-10 rounded-lg px-2 py-1 font-mono text-[13px] tabular-nums text-[#F4F4F5] hover:bg-[#161820]"
+          >
             {formatMinutes(row.original.latestAttempt?.totalTimeMin)}
-          </span>
+          </button>
         ),
       },
       {
@@ -669,7 +647,7 @@ export function CompaniesPage() {
             Listed by Company
           </h1>
           <p className="mt-1 text-[13px] text-[#8B8D98]">
-            Company-tagged interview lists with frequency, using the same tracker rows as Problems.
+            Company-tagged interview lists with frequency. Expand any row to edit time, status, and notes without leaving this page.
           </p>
         </div>
         <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
@@ -851,53 +829,18 @@ export function CompaniesPage() {
                         {isExpanded && (
                           <tr className="border-t border-[#1E2028]">
                             <td colSpan={row.getVisibleCells().length} className="p-0">
-                              <motion.div
-                                initial={{ opacity: 0, y: -4 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, y: -4 }}
-                                className="bg-[#090A0D] px-6 py-5"
-                              >
-                                <div className="mb-3 flex items-center gap-2">
-                                  <MessageSquare className="h-3.5 w-3.5 text-[#7A9AF2]" />
-                                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
-                                    Learning Note ({p.commentCount} total)
-                                  </span>
-                                </div>
-                                <Textarea
-                                  rows={4}
-                                  defaultValue={p.latestComment?.content ?? ''}
-                                  onBlur={(e) => {
-                                    const next = e.target.value.trim();
-                                    if (next !== (p.latestComment?.content ?? '').trim()) {
-                                      inlineCommentMutation.mutate({
-                                        problemId: p.id,
-                                        commentId: p.latestComment?.id ?? null,
-                                        content: next,
-                                      });
-                                    }
-                                  }}
-                                  placeholder="Write your full approach, mistake analysis, complexity notes, or key takeaway..."
-                                />
-                                <div className="mt-3 flex flex-wrap items-center gap-3">
-                                  <InlineNumberCell
-                                    ariaLabel={`Submit count for ${p.title}`}
-                                    value={p.latestAttempt?.submitCount}
-                                    onCommit={(val) =>
-                                      inlineAttemptMutation.mutate({
-                                        problemId: p.id,
-                                        payload: { submitCount: val ?? 0 },
-                                      })
-                                    }
-                                  />
-                                  <span className="font-mono text-[11px] text-[#71717A]">submits</span>
-                                  <Link
-                                    to={`/problems/${p.id}`}
-                                    className="font-mono text-[12px] text-[#7A9AF2] hover:underline"
-                                  >
-                                    Open Full Problem History
-                                  </Link>
-                                </div>
-                              </motion.div>
+                              <ExpandedProblemRow
+                                problem={p}
+                                topicsList={topicsData ?? []}
+                                isSaving={fullRecordMutation.isPending}
+                                onSaveFullRecord={(payload) =>
+                                  fullRecordMutation.mutate({
+                                    problemId: p.id,
+                                    commentId: p.latestComment?.id ?? null,
+                                    ...payload,
+                                  })
+                                }
+                              />
                             </td>
                           </tr>
                         )}
