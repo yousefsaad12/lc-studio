@@ -34,7 +34,7 @@ import {
 } from '@/components/ui/primitives';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { cn, formatMinutes, formatShortDate } from '@/lib/utils';
-import { ExpandedProblemRow, normalizeThreeWayStatus } from './ExpandedProblemRow';
+import { ExpandedProblemRow, LazyTopicCell, normalizeThreeWayStatus } from './ExpandedProblemRow';
 
 const COL_VIS_KEY = 'lc_problems_col_visibility_v3';
 
@@ -1333,55 +1333,6 @@ export function ProblemsPage() {
         </form>
       </Modal>
     </div>
-  );
-}
-
-function LazyTopicCell({
-  problemTitle,
-  value,
-  topics,
-  onChange,
-}: {
-  problemTitle: string;
-  value: string;
-  topics: Array<{ id: number; name: string }>;
-  onChange: (next: string) => void;
-}) {
-  const [editing, setEditing] = React.useState(false);
-
-  if (!editing) {
-    return (
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        className="relative z-10 max-w-[185px] truncate rounded-full border border-[#22242C] bg-[#14161C] px-3 py-1 font-mono text-[12px] text-[#D4D4D8] hover:border-[#3A3E4E] hover:text-white"
-      >
-        {value || 'Select topic'}
-      </button>
-    );
-  }
-
-  return (
-    <select
-      autoFocus
-      aria-label={`Category for ${problemTitle}`}
-      value={value}
-      onBlur={() => setEditing(false)}
-      onChange={(e) => {
-        setEditing(false);
-        if (e.target.value && e.target.value !== value) {
-          onChange(e.target.value);
-        }
-      }}
-      className="relative z-20 h-8 max-w-[185px] truncate rounded-full border border-[#5278E8] bg-[#0C0D10] px-2.5 font-mono text-[12px] text-[#F4F4F5] focus:outline-none"
-    >
-      {!value && <option value="" className="bg-[#0C0D10]">Select topic...</option>}
-      {topics.map((t) => (
-        <option key={t.id} value={t.name} className="bg-[#0C0D10]">
-          {t.name}
-        </option>
-      ))}
-    </select>
   );
 }
 
