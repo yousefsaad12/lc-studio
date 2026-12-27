@@ -195,7 +195,6 @@ export async function listCompanyProblems(slug: string, query: ListCompanyProble
           companies: { include: { company: true } },
           attempts: {
             orderBy: [{ attemptedAt: 'desc' }, { createdAt: 'desc' }],
-            take: 1,
           },
           comments: {
             orderBy: { createdAt: 'desc' },
@@ -210,6 +209,7 @@ export async function listCompanyProblems(slug: string, query: ListCompanyProble
   const search = query.search?.trim().toLowerCase() ?? '';
   const difficulties = query.difficulty?.split(',').filter(Boolean) ?? [];
   const statuses = query.status?.split(',').filter(Boolean) ?? [];
+  const topics = query.topic?.split(',').filter(Boolean).map(slugify) ?? [];
 
   let items = links.map((link) => {
     const p = link.problem;
@@ -234,8 +234,11 @@ export async function listCompanyProblems(slug: string, query: ListCompanyProble
       }
     }
     if (difficulties.length > 0 && !difficulties.includes(p.difficulty)) return false;
+    if (topics.length > 0 && !p.topics.some((t) => topics.includes(t.slug))) return false;
     if (query.needsReview === 'true' && !p.needsReview && p.status !== 'NEEDS_REVIEW') return false;
     if (query.needsReview === 'false' && (p.needsReview || p.status === 'NEEDS_REVIEW')) return false;
+    if (query.independent === 'true' && !p.attempts.some((a) => a.solvedIndependently)) return false;
+    if (query.independent === 'false' && !p.attempts.some((a) => !a.solvedIndependently)) return false;
     if (statuses.length > 0) {
       const norm = normalizeThreeWayStatus(p.status, p.needsReview);
       const wantsThreeWay = statuses.some(

@@ -225,6 +225,31 @@ describe('Company REST endpoints', () => {
     const search = await app.request('/api/companies/ibm/problems?search=Two%20Sum');
     const searchJson = (await search.json()) as any;
     expect(searchJson.data.items.some((p: any) => p.title === 'Two Sum')).toBe(true);
+
+    const twoSum = searchJson.data.items.find((p: any) => p.title === 'Two Sum');
+    const topicSlug = twoSum?.topics?.[0]?.slug;
+    if (topicSlug) {
+      const byTopic = await app.request(
+        `/api/companies/ibm/problems?topic=${encodeURIComponent(topicSlug)}&pageSize=50`
+      );
+      const byTopicJson = (await byTopic.json()) as any;
+      expect(byTopicJson.data.items.length).toBeGreaterThan(0);
+      expect(
+        byTopicJson.data.items.every((p: any) => p.topics.some((t: any) => t.slug === topicSlug))
+      ).toBe(true);
+    }
+
+    const independent = await app.request('/api/companies/ibm/problems?independent=true&pageSize=50');
+    const independentJson = (await independent.json()) as any;
+    expect(
+      independentJson.data.items.every((p: any) => p.latestAttempt?.solvedIndependently === true)
+    ).toBe(true);
+
+    const assisted = await app.request('/api/companies/ibm/problems?independent=false&pageSize=50');
+    const assistedJson = (await assisted.json()) as any;
+    expect(
+      assistedJson.data.items.every((p: any) => p.latestAttempt?.solvedIndependently === false)
+    ).toBe(true);
   });
 
   it('POST /api/companies/import re-runs the bundled IBM import idempotently', async () => {
